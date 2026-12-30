@@ -1,0 +1,28 @@
+{
+  "note": "Fitted on simulated customers by src/train.py. Don't edit by hand.",
+  "intercept": -2.9603710445577347,
+  "coefficients": {
+    "log_tenure": -0.3877501601312075,
+    "monthly_charges_z": 0.28972968845790786,
+    "contract_one_year": -0.8332217253960603,
+    "contract_two_year": -1.7087015709924407,
+    "logins_z": -0.419732693081996,
+    "addons": -0.15305476681049252,
+    "support_tickets": 0.2985724174992748,
+    "late_payments": 0.34753903180922774,
+    "autopay": -0.24291101183060843,
+    "on_promo": 0.3123504900462482
+  },
+  "reference": {
+    "log_tenure": 2.896458871227333,
+    "monthly_charges_z": -0.08434756746833137,
+    "contract_one_year": 0.28107214980723333,
+    "contract_two_year": 0.2555535156967138,
+    "logins_z": 0.12542072088611497,
+    "addons": 1.5533321094180284,
+    "support_tickets": 0.7088305489260143,
+    "late_payments": 0.3541398935193685,
+    "autopay": 0.5760969340921608,
+    "on_promo": 0.23003488158619423
+  }
+}

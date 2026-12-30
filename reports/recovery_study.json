@@ -1,0 +1,68 @@
+{
+  "repeats": 200,
+  "customers_each": 2000,
+  "coverage_of_95_intervals": 0.947,
+  "largest_average_bias": 0.0134,
+  "by_input": [
+    {
+      "feature": "log_tenure",
+      "true": -0.35,
+      "average_estimate": -0.3426,
+      "coverage": 0.91
+    },
+    {
+      "feature": "monthly_charges_z",
+      "true": 0.3,
+      "average_estimate": 0.3013,
+      "coverage": 0.965
+    },
+    {
+      "feature": "contract_one_year",
+      "true": -0.8,
+      "average_estimate": -0.8134,
+      "coverage": 0.955
+    },
+    {
+      "feature": "contract_two_year",
+      "true": -1.6,
+      "average_estimate": -1.5906,
+      "coverage": 0.945
+    },
+    {
+      "feature": "logins_z",
+      "true": -0.4,
+      "average_estimate": -0.4099,
+      "coverage": 0.945
+    },
+    {
+      "feature": "addons",
+      "true": -0.15,
+      "average_estimate": -0.1508,
+      "coverage": 0.945
+    },
+    {
+      "feature": "support_tickets",
+      "true": 0.28,
+      "average_estimate": 0.2778,
+      "coverage": 0.96
+    },
+    {
+      "feature": "late_payments",
+      "true": 0.35,
+      "average_estimate": 0.3518,
+      "coverage": 0.955
+    },
+    {
+      "feature": "autopay",
+      "true": -0.3,
+      "average_estimate": -0.3031,
+      "coverage": 0.94
+    },
+    {
+      "feature": "on_promo",
+      "true": 0.25,
+      "average_estimate": 0.2571,
+      "coverage": 0.95
+    }
+  ]
+}

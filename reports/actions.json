@@ -1,0 +1,92 @@
+{
+  "customers": 5447,
+  "economics": {
+    "gross_margin": 0.65,
+    "annual_discount_rate": 0.1,
+    "horizon_months": 36
+  },
+  "actions": [
+    {
+      "key": "one_year_contract",
+      "action": "Move to a one-year contract",
+      "customers_it_applies_to": 2524,
+      "average_churn_change_points": -17.89,
+      "average_value_gain": 153.56,
+      "average_cost": 30.0,
+      "average_net_value": 123.56,
+      "share_where_it_pays": 0.9429,
+      "share_that_lower_churn_but_lose_money": 0.0571
+    },
+    {
+      "key": "two_year_contract",
+      "action": "Move to a two-year contract",
+      "customers_it_applies_to": 4055,
+      "average_churn_change_points": -21.92,
+      "average_value_gain": 182.33,
+      "average_cost": 80.0,
+      "average_net_value": 102.33,
+      "share_where_it_pays": 0.6856,
+      "share_that_lower_churn_but_lose_money": 0.3144
+    },
+    {
+      "key": "autopay",
+      "action": "Turn on autopay",
+      "customers_it_applies_to": 2309,
+      "average_churn_change_points": -4.69,
+      "average_value_gain": 40.53,
+      "average_cost": 10.0,
+      "average_net_value": 30.53,
+      "share_where_it_pays": 0.864,
+      "share_that_lower_churn_but_lose_money": 0.136
+    },
+    {
+      "key": "fix_support",
+      "action": "Resolve two support issues",
+      "customers_it_applies_to": 2769,
+      "average_churn_change_points": -7.67,
+      "average_value_gain": 66.68,
+      "average_cost": 45.0,
+      "average_net_value": 21.68,
+      "share_where_it_pays": 0.515,
+      "share_that_lower_churn_but_lose_money": 0.485
+    },
+    {
+      "key": "usage_coaching",
+      "action": "Coach the customer to log in more",
+      "customers_it_applies_to": 5447,
+      "average_churn_change_points": -3.84,
+      "average_value_gain": 33.14,
+      "average_cost": 25.0,
+      "average_net_value": 8.14,
+      "share_where_it_pays": 0.497,
+      "share_that_lower_churn_but_lose_money": 0.503
+    },
+    {
+      "key": "free_addon",
+      "action": "Give one free add-on",
+      "customers_it_applies_to": 5431,
+      "average_churn_change_points": -2.84,
+      "average_value_gain": 24.64,
+      "average_cost": 82.64,
+      "average_net_value": -58.01,
+      "share_where_it_pays": 0.0569,
+      "share_that_lower_churn_but_lose_money": 0.9431
+    },
+    {
+      "key": "discount",
+      "action": "Cut the price by 20%",
+      "customers_it_applies_to": 5447,
+      "average_churn_change_points": -3.04,
+      "average_value_gain": -342.51,
+      "average_cost": 0.0,
+      "average_net_value": -342.51,
+      "share_where_it_pays": 0.0,
+      "share_that_lower_churn_but_lose_money": 1.0
+    }
+  ],
+  "holding_churn_fixed": {
+    "customers_in_first_three_months": 457,
+    "average_error_percent_first_three_months": -11.99,
+    "average_error_percent_everyone_else": -2.5
+  }
+}

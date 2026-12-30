@@ -1,0 +1,162 @@
+{
+  "seed": 2026,
+  "customers": 8000,
+  "window_months": 48,
+  "customer_months": 148192,
+  "customers_who_left": 2553,
+  "still_active_at_end": 5447,
+  "monthly_churn_rate": 0.01723,
+  "customers_in_training": 6000,
+  "customers_held_out": 2000,
+  "customer_months_in_training": 110430,
+  "recovery": [
+    {
+      "feature": "log_tenure",
+      "true": -0.35,
+      "fitted": -0.3878,
+      "standard_error": 0.0218,
+      "inside_95_interval": true
+    },
+    {
+      "feature": "monthly_charges_z",
+      "true": 0.3,
+      "fitted": 0.2897,
+      "standard_error": 0.0236,
+      "inside_95_interval": true
+    },
+    {
+      "feature": "contract_one_year",
+      "true": -0.8,
+      "fitted": -0.8332,
+      "standard_error": 0.0603,
+      "inside_95_interval": true
+    },
+    {
+      "feature": "contract_two_year",
+      "true": -1.6,
+      "fitted": -1.7087,
+      "standard_error": 0.0915,
+      "inside_95_interval": true
+    },
+    {
+      "feature": "logins_z",
+      "true": -0.4,
+      "fitted": -0.4197,
+      "standard_error": 0.027,
+      "inside_95_interval": true
+    },
+    {
+      "feature": "addons",
+      "true": -0.15,
+      "fitted": -0.1531,
+      "standard_error": 0.0235,
+      "inside_95_interval": true
+    },
+    {
+      "feature": "support_tickets",
+      "true": 0.28,
+      "fitted": 0.2986,
+      "standard_error": 0.0249,
+      "inside_95_interval": true
+    },
+    {
+      "feature": "late_payments",
+      "true": 0.35,
+      "fitted": 0.3475,
+      "standard_error": 0.0333,
+      "inside_95_interval": true
+    },
+    {
+      "feature": "autopay",
+      "true": -0.3,
+      "fitted": -0.2429,
+      "standard_error": 0.0465,
+      "inside_95_interval": true
+    },
+    {
+      "feature": "on_promo",
+      "true": 0.25,
+      "fitted": 0.3124,
+      "standard_error": 0.0505,
+      "inside_95_interval": true
+    }
+  ],
+  "mean_absolute_coefficient_error": 0.0353,
+  "held_out_scores": {
+    "logistic": {
+      "auc": 0.7383,
+      "brier": 0.01592,
+      "log_loss": 0.07749
+    },
+    "gradient_boosting": {
+      "auc": 0.7315,
+      "brier": 0.01599,
+      "log_loss": 0.0781
+    },
+    "true_churn_chances": {
+      "auc": 0.7391,
+      "brier": 0.01592,
+      "log_loss": 0.07741
+    }
+  },
+  "gradient_boosting_settings": {
+    "learning_rate": 0.08,
+    "max_leaf_nodes": 4,
+    "min_samples_leaf": 400,
+    "max_iter": 150,
+    "early_stopping": false,
+    "random_state": 2026
+  },
+  "calibration": [
+    {
+      "decile": 1,
+      "predicted": 0.00179,
+      "actual": 0.00185
+    },
+    {
+      "decile": 2,
+      "predicted": 0.00358,
+      "actual": 0.00318
+    },
+    {
+      "decile": 3,
+      "predicted": 0.00563,
+      "actual": 0.00636
+    },
+    {
+      "decile": 4,
+      "predicted": 0.00795,
+      "actual": 0.01006
+    },
+    {
+      "decile": 5,
+      "predicted": 0.01055,
+      "actual": 0.01112
+    },
+    {
+      "decile": 6,
+      "predicted": 0.01346,
+      "actual": 0.01351
+    },
+    {
+      "decile": 7,
+      "predicted": 0.01727,
+      "actual": 0.01589
+    },
+    {
+      "decile": 8,
+      "predicted": 0.02267,
+      "actual": 0.01668
+    },
+    {
+      "decile": 9,
+      "predicted": 0.03216,
+      "actual": 0.0286
+    },
+    {
+      "decile": 10,
+      "predicted": 0.06393,
+      "actual": 0.05798
+    }
+  ]
+}
