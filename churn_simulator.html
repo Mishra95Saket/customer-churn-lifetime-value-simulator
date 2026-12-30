@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer churn and lifetime value simulator</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f3f6fa;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-2: #5d6570;
+  --rule: #dfe5ec;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --gain: #257de0;
+  --loss: #ec4647;
+  --wash: rgba(37, 125, 224, 0.10);
+  --field: #eaf0f7;
+  --focus: #1757ac;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #10151b;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-2: #a3abb5;
+    --rule: #2c333b;
+    --grid: #303030;
+    --axis: #474747;
+    --gain: #338ced;
+    --loss: #eb6263;
+    --wash: rgba(51, 140, 237, 0.14);
+    --field: #232a32;
+    --focus: #84b9f3;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 32px 24px 48px; }
+header { margin-bottom: 28px; }
+h1 { margin: 0 0 4px; font-size: 24px; line-height: 1.25; font-weight: 650; }
+h2 { margin: 0 0 2px; font-size: 17px; line-height: 1.35; font-weight: 650; }
+p { margin: 0; }
+.note { color: var(--ink-2); font-size: 14px; }
+.layout {
+  display: grid;
+  grid-template: "form answer" auto "form results" 1fr / 292px minmax(0, 1fr);
+  column-gap: 40px;
+  align-items: start;
+}
+main { grid-area: results; }
+
+form { grid-area: form; position: sticky; top: 24px; }
+fieldset { border: 0; margin: 0 0 22px; padding: 0; }
+legend { padding: 0; margin-bottom: 10px; font-weight: 650; }
+.field { margin-bottom: 12px; }
+.field .top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.field output { font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; margin: 4px 0 0; accent-color: var(--gain); }
+.choices { display: grid; grid-template-columns: 1.35fr 1fr 1fr; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; }
+.choices label { position: relative; text-align: center; font-size: 13px; padding: 7px 4px; cursor: pointer; }
+.choices label + label { border-left: 1px solid var(--axis); }
+.choices input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.choices label:has(input:checked) { background: var(--gain); color: #fff; }
+.choices label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-bottom: 8px; }
+.check input { width: 17px; height: 17px; margin: 0; accent-color: var(--gain); }
+button { font: inherit; font-size: 14px; color: var(--ink); background: var(--field); border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+:is(button, input, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.answer { grid-area: answer; font-size: 23px; line-height: 1.42; max-width: 35em; text-wrap: pretty; margin-bottom: 28px; }
+.answer strong { font-weight: 700; }
+.panel { background: var(--surface); border-radius: 10px; padding: 20px 22px 18px; margin-bottom: 20px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.chart { position: relative; margin-top: 12px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ink-2); font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--surface); border-radius: 6px; padding: 6px 9px; font-size: 13px; line-height: 1.35; white-space: nowrap; transform: translate(-50%, -100%); }
+.tip[hidden] { display: none; }
+.tip b { display: block; font-size: 14px; }
+details { margin-top: 10px; font-size: 14px; }
+summary { cursor: pointer; color: var(--ink-2); width: fit-content; }
+
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { text-align: left; font-weight: 400; color: var(--ink-2); padding: 0 12px 6px 0; vertical-align: bottom; }
+td { padding: 9px 12px 9px 0; border-top: 1px solid var(--rule); vertical-align: middle; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td small { display: block; color: var(--ink-2); font-size: 13px; }
+td small.narrow { display: none; }
+.bar-cell { width: 34%; padding-right: 0; }
+.bar { position: relative; height: 16px; }
+.bar::before { content: ""; position: absolute; left: var(--zero); top: -5px; bottom: -5px; width: 1px; background: var(--axis); }
+.bar i { position: absolute; top: 0; bottom: 0; }
+.bar .up { background: var(--gain); border-radius: 0 4px 4px 0; }
+.bar .down { background: var(--loss); border-radius: 4px 0 0 4px; }
+.scroll { overflow-x: auto; margin-top: 12px; }
+footer { color: var(--ink-2); font-size: 14px; max-width: 46em; }
+footer p + p { margin-top: 8px; }
+
+@media (max-width: 900px) {
+  .layout { grid-template: "answer" auto "form" auto "results" auto / minmax(0, 1fr); }
+  form { position: static; margin-bottom: 28px; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 22px 16px 36px; }
+  .answer { font-size: 20px; }
+  td small.narrow { display: block; }
+  .panel { padding: 16px; }
+  #actions :is(.bar-cell, .wide) { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Customer churn and lifetime value simulator</h1>
+    <p class="note">Change the customer and the answer updates. The model was trained on simulated customers, not real ones.</p>
+  </header>
+
+  <div class="layout">
+    <p class="answer" id="answer" aria-live="polite"></p>
+
+    <form id="form" autocomplete="off">
+      <fieldset>
+        <legend>Customer</legend>
+        <div class="field">
+          <div class="top"><label for="tenure_months">Months as a customer</label><output for="tenure_months"></output></div>
+          <input type="range" id="tenure_months" min="0" max="72" step="1" value="3">
+        </div>
+        <div class="field">
+          <div class="top"><label for="monthly_charges">Monthly charges</label><output for="monthly_charges"></output></div>
+          <input type="range" id="monthly_charges" min="20" max="150" step="1" value="80" data-prefix="$">
+        </div>
+        <div class="field">
+          <div class="top" id="contract-label">Contract</div>
+          <div class="choices" role="radiogroup" aria-labelledby="contract-label" style="margin-top:6px">
+            <label><input type="radio" name="contract" value="month-to-month" checked>Monthly</label>
+            <label><input type="radio" name="contract" value="one-year">1 year</label>
+            <label><input type="radio" name="contract" value="two-year">2 years</label>
+          </div>
+        </div>
+        <div class="field">
+          <div class="top"><label for="logins_per_month">Logins a month</label><output for="logins_per_month"></output></div>
+          <input type="range" id="logins_per_month" min="0" max="40" step="1" value="8">
+        </div>
+        <div class="field">
+          <div class="top"><label for="addons">Add-ons</label><output for="addons"></output></div>
+          <input type="range" id="addons" min="0" max="5" step="1" value="1">
+        </div>
+        <div class="field">
+          <div class="top"><label for="support_tickets">Support tickets, last 90 days</label><output for="support_tickets"></output></div>
+          <input type="range" id="support_tickets" min="0" max="8" step="1" value="2">
+        </div>
+        <div class="field">
+          <div class="top"><label for="late_payments">Late payments, last 12 months</label><output for="late_payments"></output></div>
+          <input type="range" id="late_payments" min="0" max="6" step="1" value="1">
+        </div>
+        <label class="check"><input type="checkbox" id="autopay">Pays by autopay</label>
+        <label class="check"><input type="checkbox" id="on_promo">On a promotion</label>
+      </fieldset>
+      <fieldset>
+        <legend>Money</legend>
+        <div class="field">
+          <div class="top"><label for="gross_margin">Gross margin</label><output for="gross_margin"></output></div>
+          <input type="range" id="gross_margin" min="25" max="90" step="1" value="65" data-suffix="%">
+        </div>
+        <div class="field">
+          <div class="top"><label for="annual_discount_rate">Yearly discount rate</label><output for="annual_discount_rate"></output></div>
+          <input type="range" id="annual_discount_rate" min="0" max="25" step="1" value="10" data-suffix="%">
+        </div>
+        <div class="field">
+          <div class="top"><label for="horizon_months">Months to look ahead</label><output for="horizon_months"></output></div>
+          <input type="range" id="horizon_months" min="12" max="60" step="6" value="36">
+        </div>
+        <div class="field">
+          <div class="top"><label for="runs">Simulated futures</label><output for="runs"></output></div>
+          <input type="range" id="runs" min="5000" max="50000" step="5000" value="20000">
+        </div>
+      </fieldset>
+      <button type="reset">Reset</button>
+    </form>
+
+    <main>
+      <div class="pair">
+        <section class="panel">
+          <h2>Chance they're still a customer</h2>
+          <p class="note" id="survival-note"></p>
+          <div class="chart" id="survival-chart"></div>
+          <details><summary>Show as a table</summary><div class="scroll" id="survival-table"></div></details>
+        </section>
+        <section class="panel">
+          <h2>What the simulated futures are worth</h2>
+          <p class="note" id="value-note"></p>
+          <div class="chart" id="value-chart"></div>
+          <details><summary>Show as a table</summary><div class="scroll" id="value-table"></div></details>
+        </section>
+      </div>
+
+      <section class="panel">
+        <h2>What each action is worth for this customer</h2>
+        <p class="note">Net value is the gain in lifetime value minus the cost. Costs are assumptions, listed in <code>src/simulate.py</code>.</p>
+        <div class="scroll" id="actions"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Why the risk is what it is</h2>
+        <p class="note">Each bar compares this customer with the average active one. Blue lowers the risk, red raises it.</p>
+        <div class="scroll" id="drivers"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Compared with the usual formula</h2>
+        <p class="note">The common shortcut divides margin by churn rate, which assumes the rate never changes.</p>
+        <div class="scroll" id="formula"></div>
+      </section>
+
+      <footer>
+        <p>The model treats the link between each action and churn as cause and effect. That hasn't been tested, so check with a real holdout group before spending money.</p>
+        <p>Actions are scored one at a time, and their values can't be added together.</p>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- src/train.py replaces the contents of this block. -->
+<script type="application/json" id="model">
+{
+  "note": "Fitted on simulated customers by src/train.py. Don't edit by hand.",
+  "intercept": -2.9603710445577347,
+  "coefficients": {
+    "log_tenure": -0.3877501601312075,
+    "monthly_charges_z": 0.28972968845790786,
+    "contract_one_year": -0.8332217253960603,
+    "contract_two_year": -1.7087015709924407,
+    "logins_z": -0.419732693081996,
+    "addons": -0.15305476681049252,
+    "support_tickets": 0.2985724174992748,
+    "late_payments": 0.34753903180922774,
+    "autopay": -0.24291101183060843,
+    "on_promo": 0.3123504900462482
+  },
+  "reference": {
+    "log_tenure": 2.896458871227333,
+    "monthly_charges_z": -0.08434756746833137,
+    "contract_one_year": 0.28107214980723333,
+    "contract_two_year": 0.2555535156967138,
+    "logins_z": 0.12542072088611497,
+    "addons": 1.5533321094180284,
+    "support_tickets": 0.7088305489260143,
+    "late_payments": 0.3541398935193685,
+    "autopay": 0.5760969340921608,
+    "on_promo": 0.23003488158619423
+  }
+}
+</script>
+
+<!-- The same model as src/simulate.py. tests/test_parity.py compares the two. -->
+<script id="engine">
+const Engine = (() => {
+  const FEATURES = ["log_tenure", "monthly_charges_z", "contract_one_year", "contract_two_year",
+    "logins_z", "addons", "support_tickets", "late_payments", "autopay", "on_promo"];
+  const expit = (x) => 1 / (1 + Math.exp(-x));
+
+  function inputs(c, tenure = c.tenure_months) {
+    return {
+      log_tenure: Math.log1p(tenure),
+      monthly_charges_z: (c.monthly_charges - 70) / 25,
+      contract_one_year: c.contract === "one-year" ? 1 : 0,
+      contract_two_year: c.contract === "two-year" ? 1 : 0,
+      logins_z: (c.logins_per_month - 12) / 6,
+      addons: c.addons,
+      support_tickets: c.support_tickets,
+      late_payments: c.late_payments,
+      autopay: c.autopay ? 1 : 0,
+      on_promo: c.on_promo ? 1 : 0,
+    };
+  }
+
+  // Chance of leaving in each coming month, given the customer is still here.
+  function hazards(c, model, months) {
+    return Array.from({ length: months }, (_, m) => {
+      const x = inputs(c, c.tenure_months + m);
+      return expit(FEATURES.reduce((sum, f) => sum + model.coefficients[f] * x[f], model.intercept));
+    });
+  }
+
+  function survival(hazard) {
+    const alive = [1];
+    for (const h of hazard) alive.push(alive[alive.length - 1] * (1 - h));
+    return alive;
+  }
+
+  function discounts(e) {
+    const monthly = Math.pow(1 + e.annual_discount_rate, 1 / 12);
+    return Array.from({ length: e.horizon_months }, (_, m) => Math.pow(monthly, -m));
+  }
+
+  function expectedValue(hazard, margin, e) {
+    const alive = survival(hazard);
+    return margin * discounts(e).reduce((sum, d, m) => sum + d * alive[m], 0);
+  }
+
+  // A small seeded random number generator, so results repeat exactly.
+  function mulberry32(seed) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function percentile(sorted, q) {
+    const at = (sorted.length - 1) * q;
+    const low = Math.floor(at);
+    const high = Math.min(low + 1, sorted.length - 1);
+    return sorted[low] + (sorted[high] - sorted[low]) * (at - low);
+  }
+
+  // Play out the customer's future month by month, many times over.
+  function simulate(c, model, e, runs = 20000, seed = 1) {
+    const hazard = hazards(c, model, e.horizon_months);
+    const margin = c.monthly_charges * e.gross_margin;
+    const worth = [0];
+    for (const d of discounts(e)) worth.push(worth[worth.length - 1] + margin * d);
+    const random = mulberry32(seed);
+    const monthsPaid = new Array(e.horizon_months + 1).fill(0);
+    let stayed = 0;
+    for (let r = 0; r < runs; r++) {
+      let m = 0;
+      while (m < hazard.length && random() >= hazard[m]) m++;
+      if (m === hazard.length) stayed++;
+      monthsPaid[Math.min(m + 1, hazard.length)]++;
+    }
+    const values = [];
+    monthsPaid.forEach((count, m) => { for (let i = 0; i < count; i++) values.push(worth[m]); });
+    return {
+      worth, monthsPaid, stayed,
+      mean: values.reduce((a, b) => a + b, 0) / runs,
+      p10: percentile(values, 0.10), p50: percentile(values, 0.50), p90: percentile(values, 0.90),
+    };
+  }
+
+  function constantChurn(c, model, e) {
+    const rate = hazards(c, model, 1)[0];
+    const margin = c.monthly_charges * e.gross_margin;
+    return {
+      textbook: margin / rate,
+      same_horizon: expectedValue(new Array(e.horizon_months).fill(rate), margin, e),
+    };
+  }
+
+  const GROUPS = {
+    "Tenure": ["log_tenure"], "Monthly charges": ["monthly_charges_z"],
+    "Contract": ["contract_one_year", "contract_two_year"], "Logins": ["logins_z"],
+    "Add-ons": ["addons"], "Support tickets": ["support_tickets"],
+    "Late payments": ["late_payments"], "Autopay": ["autopay"], "Promotion": ["on_promo"],
+  };
+
+  function drivers(c, model) {
+    const x = inputs(c);
+    return Object.entries(GROUPS)
+      .map(([label, names]) => ({
+        label,
+        effect: names.reduce((s, f) => s + model.coefficients[f] * (x[f] - model.reference[f]), 0),
+      }))
+      .sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect));
+  }
+
+  const ACTIONS = [
+    { key: "one_year_contract", label: "Move to a one-year contract", once: 30,
+      applies: (c) => c.contract === "month-to-month", change: () => ({ contract: "one-year" }) },
+    { key: "two_year_contract", label: "Move to a two-year contract", once: 80,
+      applies: (c) => c.contract !== "two-year", change: () => ({ contract: "two-year" }) },
+    { key: "autopay", label: "Turn on autopay", once: 10,
+      applies: (c) => !c.autopay, change: () => ({ autopay: true }) },
+    { key: "free_addon", label: "Give one free add-on", monthly: 3,
+      applies: (c) => c.addons < 5, change: (c) => ({ addons: c.addons + 1 }) },
+    { key: "fix_support", label: "Resolve two support issues", once: 45,
+      applies: (c) => c.support_tickets >= 1, change: (c) => ({ support_tickets: Math.max(0, c.support_tickets - 2) }) },
+    { key: "usage_coaching", label: "Coach the customer to log in more", once: 25,
+      applies: (c) => c.logins_per_month <= 40, change: (c) => ({ logins_per_month: c.logins_per_month + 3 }) },
+    { key: "discount", label: "Cut the price by 20%", priceCut: 0.2,
+      applies: (c) => c.monthly_charges > 0, change: (c) => ({ monthly_charges: c.monthly_charges * 0.8 }) },
+  ];
+
+  function rankActions(c, model, e) {
+    const margin = c.monthly_charges * e.gross_margin;
+    const before = hazards(c, model, e.horizon_months);
+    const left = (hazard) => 1 - survival(hazard)[hazard.length];
+    return ACTIONS.filter((a) => a.applies(c)).map((a) => {
+      const after = hazards({ ...c, ...a.change(c) }, model, e.horizon_months);
+      const paying = expectedValue(after, 1, e);
+      // The cost to serve doesn't fall with the price, so a cut comes out of margin.
+      const valueAfter = (margin - c.monthly_charges * (a.priceCut || 0)) * paying;
+      const cost = (a.once || 0) + (a.monthly || 0) * paying;
+      return {
+        key: a.key, label: a.label, cost,
+        churn_before: left(before), churn_after: left(after),
+        net_value: valueAfter - expectedValue(before, margin, e) - cost,
+      };
+    }).sort((x, y) => y.net_value - x.net_value);
+  }
+
+  return { FEATURES, inputs, hazards, survival, expectedValue, simulate, constantChurn, drivers, rankActions };
+})();
+</script>
+
+<script id="page">
+(() => {
+  const model = JSON.parse(document.getElementById("model").textContent);
+  const $ = (id) => document.getElementById(id);
+  const form = $("form");
+  const money = (v) => (v < 0 ? "-$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-US");
+  const percent = (v, digits = 0) => (100 * v).toFixed(digits) + "%";
+  const smart = (v) => percent(v, v < 0.1 ? 1 : 0);
+
+  const SVG = "http://www.w3.org/2000/svg";
+  function draw(parent, tag, attributes = {}, text) {
+    const node = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v);
+    if (text !== undefined) node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+  function el(tag, props = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  }
+  function table(target, heads, rows) {
+    const cell = (tag) => (content, i) =>
+      el(tag, { className: [heads[i].num && "num", heads[i].className].filter(Boolean).join(" ") }, content);
+    $(target).replaceChildren(el("table", {},
+      el("thead", {}, el("tr", {}, ...heads.map((h) => h.label).map(cell("th")))),
+      el("tbody", {}, ...rows.map((r) => el("tr", {}, ...r.map(cell("td")))))));
+  }
+
+  const W = 440, H = 220, L = 40, R = 14, T = 10, B = 30;
+  const x0 = L, x1 = W - R, y0 = H - B, y1 = T;
+
+  function frame(target, label) {
+    const host = $(target);
+    host.replaceChildren();
+    const svg = draw(host, "svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": label });
+    const tip = el("div", { className: "tip", hidden: true });
+    host.append(tip);
+    const showTip = (x, y, value, detail) => {
+      tip.replaceChildren(el("b", {}, value), detail);
+      tip.style.left = Math.min(82, Math.max(18, (100 * x) / W)) + "%";
+      tip.style.top = `calc(${(100 * y) / H}% - 10px)`;
+      tip.hidden = false;
+    };
+    return { host, svg, showTip, hideTip: () => { tip.hidden = true; } };
+  }
+
+  function survivalChart(alive) {
+    const months = alive.length - 1;
+    const { svg, showTip, hideTip } = frame("survival-chart",
+      `The chance of still being a customer falls from 100% to ${percent(alive[months])} after ${months} months`);
+    const x = (m) => x0 + ((x1 - x0) * m) / months;
+    const y = (p) => y0 - (y0 - y1) * p;
+    for (const p of [0, 0.25, 0.5, 0.75, 1]) {
+      draw(svg, "line", { x1: x0, x2: x1, y1: y(p), y2: y(p), stroke: p ? "var(--grid)" : "var(--axis)" });
+      draw(svg, "text", { x: x0 - 8, y: y(p) + 4, "text-anchor": "end" }, percent(p));
+    }
+    for (let m = 0; m <= months; m += 12) {
+      draw(svg, "text", { x: x(m), y: y0 + 20, "text-anchor": m ? (m === months ? "end" : "middle") : "start" },
+        m ? m : "Today");
+    }
+    const line = alive.map((p, m) => `${m ? "L" : "M"}${x(m).toFixed(1)} ${y(p).toFixed(1)}`).join("");
+    draw(svg, "path", { d: `${line}L${x1} ${y0}L${x0} ${y0}Z`, fill: "var(--wash)" });
+    draw(svg, "path", { d: line, fill: "none", stroke: "var(--gain)", "stroke-width": 2, "stroke-linejoin": "round" });
+    const hair = draw(svg, "line", { y1, y2: y0, stroke: "var(--axis)", visibility: "hidden" });
+    const dot = draw(svg, "circle", { r: 5, fill: "var(--gain)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" });
+    const area = draw(svg, "rect", { x: x0, y: y1, width: x1 - x0, height: y0 - y1, fill: "transparent", tabindex: 0,
+      "aria-label": "Use the arrow keys to read the chart month by month" });
+    let current = 12;
+    const show = (m) => {
+      current = Math.max(0, Math.min(months, m));
+      hair.setAttribute("x1", x(current)); hair.setAttribute("x2", x(current));
+      dot.setAttribute("cx", x(current)); dot.setAttribute("cy", y(alive[current]));
+      hair.setAttribute("visibility", "visible"); dot.setAttribute("visibility", "visible");
+      showTip(x(current), y(alive[current]), smart(alive[current]),
+        current ? `after ${current} month${current === 1 ? "" : "s"}` : "today");
+    };
+    const hide = () => { hair.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); hideTip(); };
+    area.addEventListener("pointermove", (event) => {
+      const box = area.getBoundingClientRect();
+      show(Math.round((months * (event.clientX - box.left)) / box.width));
+    });
+    area.addEventListener("pointerleave", hide);
+    area.addEventListener("focus", () => show(current));
+    area.addEventListener("blur", hide);
+    area.addEventListener("keydown", (event) => {
+      const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (move) { event.preventDefault(); show(current + move); }
+    });
+    const rows = [];
+    for (let m = 0; m <= months; m += 3) rows.push([m ? `${m} months` : "Today", smart(alive[m])]);
+    table("survival-table", [{ label: "When" }, { label: "Still a customer", num: true }], rows);
+  }
+
+  function valueChart(sim, runs) {
+    // One bar for each group of months paid, so every bar is a real set of futures.
+    const months = sim.monthsPaid.length - 1;
+    const size = months / 12;
+    const bins = Array.from({ length: 12 }, (_, i) => {
+      const from = Math.round(i * size) + 1, to = Math.round((i + 1) * size);
+      let count = 0;
+      for (let m = from; m <= to; m++) count += sim.monthsPaid[m];
+      return { from, to, share: count / runs, low: sim.worth[from], high: sim.worth[to] };
+    });
+    const { svg, showTip, hideTip } = frame("value-chart",
+      `${percent(sim.stayed / runs)} of simulated customers stay to the end and are worth ${money(sim.worth[months])}`);
+    const top = Math.max(0.1, Math.ceil(Math.max(...bins.map((b) => b.share)) * 10) / 10);
+    const y = (p) => y0 - ((y0 - y1) * p) / top;
+    const slot = (x1 - x0) / bins.length, width = Math.min(24, slot - 6);
+    for (const p of [0, top / 2, top]) {
+      draw(svg, "line", { x1: x0, x2: x1, y1: y(p), y2: y(p), stroke: p ? "var(--grid)" : "var(--axis)" });
+      draw(svg, "text", { x: x0 - 8, y: y(p) + 4, "text-anchor": "end" }, percent(p));
+    }
+    bins.forEach((b, i) => {
+      const left = x0 + slot * i + (slot - width) / 2, height = y0 - y(b.share), r = Math.min(4, height);
+      const bar = draw(svg, "path", { fill: "var(--gain)",
+        d: `M${left} ${y0}v${-(height - r)}q0 ${-r} ${r} ${-r}h${width - 2 * r}q${r} 0 ${r} ${r}v${height - r}z` });
+      const hit = draw(svg, "rect", { x: x0 + slot * i, y: y1, width: slot, height: y0 - y1, fill: "transparent", tabindex: 0,
+        "aria-label": `${smart(b.share)} of futures are worth ${money(b.low)} to ${money(b.high)}` });
+      const show = () => { bar.setAttribute("opacity", 0.75); showTip(left + width / 2, y(b.share), smart(b.share),
+        b.from === b.to ? `worth ${money(b.high)}` : `worth ${money(b.low)} to ${money(b.high)}`); };
+      const hide = () => { bar.removeAttribute("opacity"); hideTip(); };
+      hit.addEventListener("pointerenter", show); hit.addEventListener("pointerleave", hide);
+      hit.addEventListener("focus", show); hit.addEventListener("blur", hide);
+      if (i === 0 || i === 5 || i === 11) {
+        draw(svg, "text", { x: i === 11 ? x1 : i ? left + width / 2 : x0, y: y0 + 20,
+          "text-anchor": i === 11 ? "end" : i ? "middle" : "start" }, money(i ? b.high : b.low));
+      }
+    });
+    table("value-table", [{ label: "Lifetime value" }, { label: "Share of futures", num: true }],
+      bins.map((b) => [b.from === b.to ? money(b.high) : `${money(b.low)} to ${money(b.high)}`, smart(b.share)]));
+  }
+
+  // A bar that grows left or right from zero, on a scale shared by its table.
+  function zeroBar(value, low, high, goodIsPositive = true) {
+    const span = high - low || 1;
+    const zero = (100 * -low) / span, size = (100 * Math.abs(value)) / span;
+    const fill = el("i", { className: value >= 0 ? "up" : "down" });
+    fill.style.left = (value >= 0 ? zero : zero - size) + "%";
+    fill.style.width = size + "%";
+    fill.style.background = value >= 0 === goodIsPositive ? "var(--gain)" : "var(--loss)";
+    const bar = el("div", { className: "bar" }, fill);
+    bar.setAttribute("aria-hidden", "true");
+    bar.style.setProperty("--zero", zero + "%");
+    return bar;
+  }
+
+  function read() {
+    const n = (id) => Number($(id).value);
+    return {
+      customer: {
+        tenure_months: n("tenure_months"), monthly_charges: n("monthly_charges"),
+        contract: form.elements.contract.value, logins_per_month: n("logins_per_month"),
+        addons: n("addons"), support_tickets: n("support_tickets"), late_payments: n("late_payments"),
+        autopay: $("autopay").checked, on_promo: $("on_promo").checked,
+      },
+      economics: {
+        gross_margin: n("gross_margin") / 100, annual_discount_rate: n("annual_discount_rate") / 100,
+        horizon_months: n("horizon_months"),
+      },
+      runs: n("runs"),
+    };
+  }
+
+  function update() {
+    for (const output of form.querySelectorAll("output")) {
+      const input = $(output.htmlFor[0]);
+      output.value = (input.dataset.prefix || "") + Number(input.value).toLocaleString("en-US") + (input.dataset.suffix || "");
+    }
+    const { customer, economics, runs } = read();
+    const months = economics.horizon_months;
+    const hazard = Engine.hazards(customer, model, Math.max(12, months));
+    const alive = Engine.survival(hazard).slice(0, months + 1);
+    const yearly = 1 - Engine.survival(hazard)[12];
+    // The average can be added up exactly. The simulation supplies the range around it.
+    const average = Engine.expectedValue(hazard.slice(0, months), customer.monthly_charges * economics.gross_margin, economics);
+    const sim = Engine.simulate(customer, model, economics, runs);
+
+    const strong = (text) => el("strong", {}, text);
+    $("answer").replaceChildren(
+      "This customer has a ", strong(smart(hazard[0])), " chance of leaving this month and a ", strong(smart(yearly)),
+      " chance of leaving within a year. Over the next ", String(months), " months they're worth ", strong(money(average)),
+      " on average, but one future in ten is worth ", strong(money(sim.p10)), " or less.");
+
+    $("survival-note").textContent = `Months from today. ${percent(alive[months])} are left after ${months}.`;
+    survivalChart(alive);
+    $("value-note").textContent = `Half are worth ${money(sim.p50)} or less. ${percent(sim.stayed / runs)} stay to the end.`;
+    valueChart(sim, runs);
+
+    const actions = Engine.rankActions(customer, model, economics);
+    const nets = actions.map((a) => a.net_value);
+    const low = Math.min(0, ...nets), high = Math.max(0, ...nets);
+    table("actions",
+      [{ label: "Action" }, { label: `Leave within ${months} months`, num: true, className: "wide" },
+        { label: "Cost", num: true, className: "wide" },
+        { label: "Net value", num: true }, { label: "", className: "bar-cell" }],
+      actions.map((a) => {
+        const churn = `${percent(a.churn_before)} to ${percent(a.churn_after)}`;
+        const name = el("span", {}, a.label,
+          el("small", { className: "narrow" }, `${churn} leave, costs ${money(a.cost)}`));
+        if (a.net_value < 0 && a.churn_after < a.churn_before) name.append(el("small", {}, "Lowers churn but loses money"));
+        return [name, churn, money(a.cost), money(a.net_value),
+          zeroBar(a.net_value, low, high)];
+      }));
+
+    const reasons = Engine.drivers(customer, model);
+    const effects = reasons.map((d) => d.effect);
+    const least = Math.min(0, ...effects), most = Math.max(0, ...effects);
+    table("drivers", [{ label: "Detail" }, { label: "Odds of leaving", num: true }, { label: "", className: "bar-cell" }],
+      reasons.map((d) => {
+        const change = Math.exp(d.effect) - 1;
+        return [d.label, (change >= 0 ? "+" : "-") + percent(Math.abs(change)), zeroBar(d.effect, least, most, false)];
+      }));
+
+    const fixed = Engine.constantChurn(customer, model, economics);
+    table("formula", [{ label: "Method" }, { label: "Lifetime value", num: true }], [
+      ["Margin divided by this month's churn rate", money(fixed.textbook)],
+      [`The same fixed rate, stopped at ${months} months and discounted`, money(fixed.same_horizon)],
+      ["This model, where the risk changes with tenure", money(average)],
+    ]);
+  }
+
+  let queued = false;
+  const schedule = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; update(); });
+  };
+  form.addEventListener("input", schedule);
+  form.addEventListener("reset", () => setTimeout(schedule));
+  form.addEventListener("submit", (event) => event.preventDefault());
+  update();
+})();
+</script>
+</body>
+</html>
