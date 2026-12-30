@@ -1,6 +1,7 @@
 """Checks on the Python model, from first principles where possible."""
 
 import json
+from inspect import signature
 
 import numpy as np
 import pytest
@@ -84,7 +85,9 @@ def test_our_fit_matches_scikit_learn():
     customers, history = simulate_histories(1_500, 24, np.random.default_rng(1))
     X, y = history_inputs(customers, history), history["churned"].to_numpy()
     ours, _ = fit_logistic(X, y)
-    theirs = LogisticRegression(C=1e10, tol=1e-10, max_iter=10_000).fit(X, y)
+    # Newer scikit-learn versions replace C with alpha, which is 1 / C. Both settings here mean almost no penalty.
+    weak = {"alpha": 1e-10} if "alpha" in signature(LogisticRegression).parameters else {"C": 1e10}
+    theirs = LogisticRegression(**weak, tol=1e-10, max_iter=10_000).fit(X, y)
     np.testing.assert_allclose(ours, [*theirs.intercept_, *theirs.coef_[0]], atol=1e-3)
 
 
